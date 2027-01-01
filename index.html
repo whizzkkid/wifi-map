@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>와이파이 지도 · 우리 집 어디가 느린지 재 보기</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="집 안을 돌아다니며 폰 브라우저로 와이파이 속도를 재서 지도로 보여 줍니다. 설치와 가입이 필요 없고, 기록은 이 기기에만 남습니다.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f5f5f2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121212" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23191919'/%3E%3Cpath d='M6 13a14 14 0 0 1 20 0M10 17.5a8.5 8.5 0 0 1 12 0' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round'/%3E%3Ccircle cx='16' cy='22.5' r='2.4' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+<script type="module" src="src/app.js"></script>
+</head>
+<body>
+<header class="top">
+  <h1 class="brand">
+    <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 13a15.5 15.5 0 0 1 22 0M9.5 17.8a9.2 9.2 0 0 1 13 0" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><circle cx="16" cy="23" r="2.5" fill="currentColor"/></svg>
+    와이파이 지도
+  </h1>
+</header>
+
+<main id="app">
+  <noscript><p class="notice">이 페이지는 자바스크립트가 켜져 있어야 동작합니다.</p></noscript>
+
+  <!-- 시작 화면 -->
+  <section id="screen-start" class="screen" hidden>
+    <div class="intro">
+      <h2>우리 집 어디에서 와이파이가 느릴까요?</h2>
+      <p>폰을 들고 방마다 돌아다니며 속도를 재면, 어디가 빠르고 어디가 느린지 지도로 보여 줍니다. 설치도 가입도 필요 없고, 기록은 이 기기에만 남습니다.</p>
+    </div>
+
+    <h3 class="step-title">어떤 평면 위에 잴까요?</h3>
+    <div class="choices">
+      <button type="button" class="choice" id="btn-draw">
+        <span class="choice-icon" aria-hidden="true"><svg viewBox="0 0 40 40"><rect x="5" y="7" width="17" height="13" rx="1.5"/><rect x="22" y="7" width="13" height="13" rx="1.5"/><rect x="5" y="20" width="30" height="13" rx="1.5"/></svg></span>
+        <span class="choice-text"><strong>직접 그리기</strong><span>사각형으로 방을 그려 간단한 평면을 만듭니다. 평면도가 없을 때 쓰세요.</span></span>
+      </button>
+      <button type="button" class="choice" id="btn-upload">
+        <span class="choice-icon" aria-hidden="true"><svg viewBox="0 0 40 40"><rect x="5" y="8" width="30" height="24" rx="3"/><path d="M5 27l8-8 6 6 5-4 11 9"/><circle cx="27" cy="15" r="2.2"/></svg></span>
+        <span class="choice-text"><strong>평면도 사진 올리기</strong><span>가지고 있는 평면도나 집 지도 화면을 올리고 그 위에 찍습니다.</span></span>
+      </button>
+      <button type="button" class="choice" id="btn-simple">
+        <span class="choice-icon" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M7 11h20M7 20h26M7 29h13" stroke-width="4"/></svg></span>
+        <span class="choice-text"><strong>평면 없이 재기</strong><span>방 이름만 적고 방끼리 속도를 비교합니다. 가장 빠른 방법입니다.</span></span>
+      </button>
+    </div>
+    <input type="file" id="file-input" accept="image/*" hidden>
+    <p class="notice error" id="start-error" role="alert" hidden></p>
+
+    <details class="more">
+      <summary>평면도는 어디서 구하나요?</summary>
+      <ul>
+        <li><strong>로봇청소기 앱</strong>의 집 지도 화면을 캡처합니다.</li>
+        <li><strong>부동산 앱이나 분양 자료</strong>의 아파트 평면도를 캡처합니다.</li>
+        <li>카페·학원 같은 곳은 출입구 근처에 붙어 있는 <strong>피난안내도</strong>를 사진으로 찍습니다.</li>
+      </ul>
+      <p>올린 사진은 어디에도 전송하지 않고 이 기기에만 저장합니다.</p>
+    </details>
+
+    <p class="aside"><button type="button" class="link" id="btn-sample">예시로 먼저 보기</button></p>
+  </section>
+
+  <!-- 방 그리기 -->
+  <section id="screen-editor" class="screen" hidden>
+    <h2 class="step-title">방 그리기</h2>
+    <p class="help">빈 곳을 <strong>끌어서</strong> 사각형을 그리세요. 방을 끌면 옮겨지고, 모서리를 끌면 크기가 바뀝니다. 대강 맞으면 충분합니다.</p>
+    <div class="canvas-wrap" id="editor-wrap">
+      <canvas id="editor-canvas" aria-label="방을 그리는 모눈 영역. 한 칸은 1미터입니다."></canvas>
+    </div>
+    <div class="editor-tools">
+      <button type="button" class="btn" id="btn-add-room">＋ 방 추가</button>
+      <span class="muted small" id="editor-count"></span>
+    </div>
+    <div class="card" id="room-panel" hidden>
+      <div class="field-row">
+        <label for="room-name">방 이름</label>
+        <input type="text" id="room-name" maxlength="12" autocomplete="off" enterkeyhint="done">
+      </div>
+      <div class="chips" id="room-chips" role="group" aria-label="자주 쓰는 방 이름"></div>
+      <div class="field-row between">
+        <span class="muted small" id="room-size"></span>
+        <button type="button" class="btn quiet danger" id="btn-delete-room">이 방 지우기</button>
+      </div>
+    </div>
+    <div class="actions">
+      <button type="button" class="btn" id="btn-editor-back">처음으로</button>
+      <button type="button" class="btn primary" id="btn-editor-done" disabled>다 그렸어요</button>
+    </div>
+  </section>
+
+  <!-- 측정과 지도 -->
+  <section id="screen-map" class="screen" hidden>
+    <div class="banner" id="sample-banner" hidden>
+      <p><strong>예시 데이터입니다.</strong> 실제로 잰 값이 아니라 화면을 미리 보여 주려고 만든 값입니다.</p>
+      <button type="button" class="btn primary small" id="btn-sample-exit">내 집 측정 시작</button>
+    </div>
+
+    <div class="card summary" id="summary" aria-live="polite">
+      <h2 id="summary-headline"></h2>
+      <p id="summary-detail"></p>
+      <p id="summary-advice" class="advice" hidden></p>
+    </div>
+
+    <div class="card map-card" id="map-card">
+      <div class="map-head">
+        <div class="segmented" id="metric-toggle" role="group" aria-label="지도에 보여 줄 값">
+          <button type="button" data-metric="down" aria-pressed="true">속도</button>
+          <button type="button" data-metric="latency" aria-pressed="false">지연 시간</button>
+        </div>
+        <div class="map-tools">
+          <button type="button" class="btn quiet small" id="btn-router" aria-pressed="false">공유기 표시</button>
+          <button type="button" class="btn quiet small" id="btn-edit-plan" hidden>평면 수정</button>
+        </div>
+      </div>
+      <div class="canvas-wrap" id="map-wrap">
+        <canvas id="map-canvas" aria-label="측정한 위치와 속도를 보여 주는 지도. 같은 내용이 아래 표에 있습니다."></canvas>
+        <div class="tooltip" id="map-tooltip" hidden></div>
+      </div>
+      <p class="map-hint" id="map-hint" aria-live="polite"></p>
+      <div class="legend" id="legend">
+        <div class="legend-bar" id="legend-bar"></div>
+        <div class="legend-ticks" id="legend-ticks"></div>
+        <div class="legend-ends"><span id="legend-bad"></span><span id="legend-unit"></span><span id="legend-good"></span></div>
+        <p class="muted small">색이 없는 곳은 잰 곳에서 멀어 추정하지 않은 곳입니다.</p>
+      </div>
+    </div>
+
+    <div class="panel" id="panel" hidden>
+      <!-- 평면 없이 재기: 이름을 적고 측정 -->
+      <form class="panel-body" id="panel-add" hidden>
+        <label for="place-name">지금 있는 곳</label>
+        <div class="field-row">
+          <input type="text" id="place-name" maxlength="12" placeholder="예: 거실" autocomplete="off" enterkeyhint="go">
+          <button type="submit" class="btn primary" id="btn-add-measure">여기서 측정</button>
+        </div>
+        <div class="chips" id="place-chips" role="group" aria-label="자주 쓰는 이름"></div>
+        <p class="muted small data-note"></p>
+        <p class="notice warn small cellular-note" hidden>지금 모바일 데이터로 연결된 것 같습니다. 와이파이에 연결한 뒤 재세요.</p>
+      </form>
+
+      <!-- 지도에서 위치를 골랐을 때 -->
+      <form class="panel-body" id="panel-pending" hidden>
+        <label for="pending-label">고른 위치의 이름 <span class="muted">(선택)</span></label>
+        <input type="text" id="pending-label" maxlength="12" placeholder="예: 책상 옆" autocomplete="off" enterkeyhint="go">
+        <p class="muted small data-note"></p>
+        <p class="notice warn small cellular-note" hidden>지금 모바일 데이터로 연결된 것 같습니다. 와이파이에 연결한 뒤 재세요.</p>
+        <div class="actions">
+          <button type="button" class="btn" id="btn-pending-cancel">취소</button>
+          <button type="submit" class="btn primary" id="btn-pending-start">여기서 측정</button>
+        </div>
+      </form>
+
+      <!-- 측정 중 -->
+      <div class="panel-body" id="panel-run" hidden>
+        <div class="run-row">
+          <div>
+            <p class="run-phase" id="run-phase" aria-live="polite"></p>
+            <p class="muted small">그 자리에 잠시 서 계세요.</p>
+          </div>
+          <p class="run-value"><span id="run-value">–</span> <span class="unit">Mbps</span></p>
+        </div>
+        <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="측정 진행" id="run-progress"><div id="run-progress-fill"></div></div>
+        <div class="actions"><button type="button" class="btn" id="btn-run-cancel">측정 취소</button></div>
+      </div>
+
+      <!-- 측정 실패 -->
+      <div class="panel-body" id="panel-error" hidden>
+        <p class="notice error" id="error-message" role="alert"></p>
+        <div class="actions">
+          <button type="button" class="btn" id="btn-error-close">닫기</button>
+          <button type="button" class="btn primary" id="btn-error-retry">다시 시도</button>
+        </div>
+      </div>
+
+      <!-- 측정한 곳을 골랐을 때 -->
+      <div class="panel-body" id="panel-selected" hidden>
+        <div class="field-row">
+          <label for="selected-label" class="sr-only">이름</label>
+          <input type="text" id="selected-label" maxlength="12" autocomplete="off" enterkeyhint="done">
+          <button type="button" class="btn quiet icon" id="btn-selected-close" aria-label="닫기">✕</button>
+        </div>
+        <dl class="stats">
+          <div><dt>속도</dt><dd id="selected-down"></dd></div>
+          <div><dt>지연 시간</dt><dd id="selected-latency"></dd></div>
+          <div><dt>지연 흔들림</dt><dd id="selected-jitter"></dd></div>
+          <div><dt>잰 시각</dt><dd id="selected-time"></dd></div>
+        </dl>
+        <div class="actions">
+          <button type="button" class="btn quiet danger" id="btn-selected-delete">지우기</button>
+          <button type="button" class="btn" id="btn-selected-remeasure">이 자리에서 다시 측정</button>
+        </div>
+      </div>
+    </div>
+
+    <p class="notice warn" id="mixed-warning" hidden>인터넷 서버로 잰 값과 집 안 컴퓨터로 잰 값이 섞여 있습니다. 두 값은 서로 비교할 수 없으니, 한쪽으로 다시 재는 편이 좋습니다.</p>
+    <p class="notice warn" id="save-warning" hidden>이 기기에 기록을 저장하지 못했습니다. 페이지를 닫으면 기록이 사라집니다. 필요하면 아래에서 이미지로 저장해 두세요.</p>
+
+    <div class="card" id="results" hidden>
+      <h3 class="card-title">측정 기록 <span class="muted" id="results-count"></span></h3>
+      <table class="results">
+        <thead><tr><th scope="col">위치</th><th scope="col" class="num">속도</th><th scope="col" class="num">지연</th></tr></thead>
+        <tbody id="results-body"></tbody>
+      </table>
+      <div class="actions wrap">
+        <button type="button" class="btn" id="btn-save-image">이미지로 저장</button>
+        <button type="button" class="btn" id="btn-share" hidden>공유</button>
+      </div>
+      <p class="muted small" id="share-status" aria-live="polite"></p>
+    </div>
+
+    <details class="more" id="about">
+      <summary>어떻게 재나요? 값은 얼마나 믿을 수 있나요?</summary>
+      <ul>
+        <li>브라우저는 와이파이 신호 세기를 읽을 수 없습니다. 그래서 실제로 데이터를 내려받아 <strong>속도</strong>와 <strong>지연 시간</strong>을 잽니다.</li>
+        <li id="about-backend"></li>
+        <li>한 번 잴 때 최대 약 30MB를 내려받습니다. 모바일 데이터가 아니라 <strong>와이파이에 연결한 상태</strong>에서 재세요.</li>
+        <li>같은 자리에서도 잴 때마다 값이 조금씩 달라집니다. 숫자 하나보다 <strong>방끼리의 차이</strong>를 보세요.</li>
+        <li>지도의 색은 잰 곳 사이를 추정해 칠한 것입니다. 벽의 위치는 계산에 넣지 않으므로 잰 곳이 많을수록 정확합니다.</li>
+        <li>평면과 측정 기록은 이 기기의 브라우저에만 저장합니다. 다만 속도를 재는 동안 측정 서버에는 일반적인 접속 기록(IP 주소 등)이 남을 수 있습니다.</li>
+      </ul>
+    </details>
+
+    <div class="reset">
+      <button type="button" class="link" id="btn-reset">모두 지우고 처음부터</button>
+      <div class="confirm" id="reset-confirm" hidden>
+        <p>평면과 측정 기록을 모두 지웁니다. 되돌릴 수 없습니다.</p>
+        <div class="actions">
+          <button type="button" class="btn" id="btn-reset-cancel">취소</button>
+          <button type="button" class="btn danger-fill" id="btn-reset-confirm">모두 지우기</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast" role="status" hidden>
+  <span id="toast-text"></span>
+  <button type="button" class="link" id="toast-action" hidden></button>
+</div>
+</body>
+</html>

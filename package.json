@@ -1,0 +1,15 @@
+{
+  "name": "wifi-map",
+  "version": "0.1.0",
+  "private": true,
+  "description": "집 안 곳곳의 와이파이 속도를 폰 브라우저로 재서 지도로 보여 주는 한국어 웹 도구",
+  "type": "module",
+  "scripts": {
+    "start": "node tools/local-server.mjs",
+    "test": "node --test test/*.test.mjs",
+    "test:e2e": "node test/e2e/run.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
